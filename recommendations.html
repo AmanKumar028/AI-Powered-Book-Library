@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container">
+    <h2 class="section-title">Smart Book Recommendations</h2>
+    <p class="section-subtitle">Find books similar to your favorites and discover new reads</p>
+
+    <div class="search-section">
+        <form id="recommendation-form" class="recommendation-form">
+            <div class="search-container">
+                <input type="text" id="book-search" placeholder="Search for a book..." autocomplete="off" class="search-input">
+                <div class="search-results" id="search-results"></div>
+            </div>
+            <button type="submit" class="recommend-btn">Get Recommendations</button>
+        </form>
+    </div>
+
+    <div id="recommendations-container">
+        <div class="initial-message">
+            <p>Search for a book to get recommendations tailored to your preferences.</p>
+        </div>
+
+        <div class="recommendations-grid" id="recommendations-grid"></div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<style>
+/* Container and General Layout */
+.container {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 40px 20px;
+}
+
+.section-title {
+    font-size: 2.8rem;
+    font-weight: 600;
+    margin-bottom: 15px;
+    text-align: center;
+    color: #333;
+}
+
+.section-subtitle {
+    font-size: 1.1rem;
+    text-align: center;
+    color: #666;
+    margin-bottom: 40px;
+}
+
+/* Search Section */
+.search-section {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 40px;
+}
+
+.recommendation-form {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    max-width: 600px;
+    padding: 20px;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+    background-color: #f9f9f9;
+}
+
+.search-container {
+    position: relative;
+    width: 100%;
+    margin-bottom: 20px;
+}
+
+.search-input {
+    width: 100%;
+    padding: 14px 18px;
+    font-size: 1.1rem;
+    border-radius: 8px;
+    border: 1px solid #ccc;
+    outline: none;
+    box-sizing: border-box;
+    transition: border-color 0.3s ease;
+}
+
+.search-input:focus {
+    border-color: #4CAF50;
+}
+
+.recommend-btn {
+    padding: 12px 25px;
+    font-size: 1.2rem;
+    font-weight: 500;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: background-color 0.3s;
+}
+
+.recommend-btn:hover {
+    background-color: #45a049;
+}
+
+/* Grid Layout */
+.recommendations-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 25px;
+    margin-top: 30px;
+}
+
+.book-card {
+    background-color: #ffffff;
+    border-radius: 12px;
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+
+.book-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.15);
+}
+
+.book-image img {
+    max-width: 100%;
+    height: 220px;
+    object-fit: cover;
+    border-radius: 8px;
+}
+
+.book-emoji {
+    font-size: 50px;
+    margin-bottom: 10px;
+}
+
+.book-info h3 {
+    font-size: 1.1rem;
+    margin: 10px 0;
+    font-weight: 500;
+    color: #333;
+}
+
+.book-info .author {
+    font-size: 0.95rem;
+    color: #777;
+}
+
+/* Optional: Style search result dropdown */
+.search-results {
+    position: absolute;
+    background: #fff;
+    border: 1px solid #ddd;
+    max-height: 200px;
+    overflow-y: auto;
+    width: 100%;
+    z-index: 10;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+}
+
+.search-result-item {
+    padding: 10px 15px;
+    cursor: pointer;
+    border-bottom: 1px solid #f1f1f1;
+}
+
+.search-result-item:last-child {
+    border-bottom: none;
+}
+
+.search-result-item:hover {
+    background-color: #f9f9f9;
+}
+
+/* Message Section */
+.initial-message {
+    text-align: center;
+    margin-top: 30px;
+    color: #888;
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('recommendation-form');
+    const bookSearch = document.getElementById('book-search');
+    const searchResults = document.getElementById('search-results');
+    const recommendationsGrid = document.getElementById('recommendations-grid');
+
+    // Search autocomplete
+    bookSearch.addEventListener('input', function() {
+        const query = bookSearch.value.trim();
+        if (query.length < 2) {
+            searchResults.innerHTML = '';
+            return;
+        }
+
+        fetch(`/search?query=${encodeURIComponent(query)}`)
+            .then(response => response.json())
+            .then(data => {
+                searchResults.innerHTML = '';
+                data.forEach(book => {
+                    const resultItem = document.createElement('div');
+                    resultItem.className = 'search-result-item';
+                    resultItem.textContent = book;
+                    resultItem.addEventListener('click', function() {
+                        bookSearch.value = book;
+                        searchResults.innerHTML = '';
+                    });
+                    searchResults.appendChild(resultItem);
+                });
+            });
+    });
+
+    // Submit form for recommendations
+    form.addEventListener('submit', function(e) {
+        e.preventDefault();
+        const bookTitle = bookSearch.value.trim();
+        if (!bookTitle) return;
+
+        fetch('/recommend', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: `title=${encodeURIComponent(bookTitle)}`
+        })
+        .then(response => response.json())
+        .then(data => {
+            recommendationsGrid.innerHTML = '';
+
+            if (data.length === 0) {
+                recommendationsGrid.innerHTML = '<p>No recommendations found for this book.</p>';
+                return;
+            }
+
+            data.forEach(book => {
+                const bookCard = document.createElement('div');
+                bookCard.className = 'book-card';
+                bookCard.innerHTML = `
+                    <div class="book-image">
+                        ${book.image_url ? 
+                        `<img src="${book.image_url}" alt="${book.title}">` : 
+                        '<div class="book-emoji">📚</div>'}
+                    </div>
+                    <div class="book-info">
+                        <h3>${book.title}</h3>
+                        <p class="author">${book.author}</p>
+                    </div>
+                `;
+                recommendationsGrid.appendChild(bookCard);
+            });
+        });
+    });
+
+    // Pre-fill from URL param if exists
+    const urlParams = new URLSearchParams(window.location.search);
+    const query = urlParams.get('query');
+    if (query) {
+        bookSearch.value = query;
+        form.dispatchEvent(new Event('submit'));
+    }
+});
+</script>
+{% endblock %}

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="hero">
+    <div class="container">
+        <h1>Discover Engineering Knowledge</h1>
+        <p>Access thousands of engineering e-books with smart recommendations</p>
+    </div>
+</div>
+<div class="search-section">
+    <div class="search-container">
+        <input type="text" id="home-search" placeholder="Search books...">
+        <button id="home-search-btn"><i class="fas fa-search"></i></button>
+        <div class="search-results" id="home-search-results"></div>
+    </div>
+</div>
+<div class="books-grid" id="books-grid">
+    {% for book in books %}
+    <div class="book-card">
+        <div class="book-image">
+            {% if book.image_url and book.image_url != 'nan' %}
+            <img src="{{ book.image_url }}" alt="{{ book.title }}">
+            {% else %}
+            <div class="book-emoji">📚</div>
+            {% endif %}
+        </div>
+        <div class="book-info">
+            <h3>{{ book.title }}</h3>
+            <p class="author">{{ book.author }}</p>
+        </div>
+    </div>
+    {% endfor %}
+</div>
+<div class="pagination">
+    <a href="/?page={{ page-1 }}" class="page-link prev" {% if page <= 1 %}style="display: none;"{% endif %}>Previous</a>
+    <span class="current-page">Page {{ page }} of {{ total_pages }}</span>
+    <a href="/?page={{ page+1 }}" class="page-link next" {% if page >= total_pages %}style="display: none;"{% endif %}>Next</a>
+</div>
+
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+{% endblock %}
